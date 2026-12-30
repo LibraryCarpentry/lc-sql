@@ -30,16 +30,20 @@ they are actually single commands.
 The first one creates a new table;
 its arguments are the names and types of the table's columns.
 For example,
-the following statement creates the table `journals`:
+because the sample database already contains a `journals` table,
+the following statement creates a new table called `journals2`:
 
 ```sql
-CREATE TABLE journals(id text, ISSN-L text, ISSNs text, PublisherId text, Journal_Title text);
+CREATE TABLE journals2(id text, "ISSN-L" text, ISSNs text, PublisherId text, Journal_Title text);
 ```
+
+Notice that `"ISSN-L"` is enclosed in double quotes because the column name contains a hyphen (`-`),
+which SQLite would otherwise interpret as a subtraction operator and reject with a syntax error.
 
 We can get rid of one of our tables using:
 
 ```sql
-DROP TABLE journals;
+DROP TABLE journals2;
 ```
 
 Be very careful when doing this:
@@ -50,16 +54,16 @@ We talked about data types earlier [in Introduction to SQL: SQL Data Type Quick 
 
 When we create a table,
 we can specify several kinds of constraints on its columns.
-For example, a better definition for the `journals` table would be:
+For example, a better definition for the `journals2` table would be:
 
 ```sql
-CREATE TABLE "journals" (
+CREATE TABLE "journals2" (
 	"id"            INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
 	"ISSN-L"        TEXT,
 	"ISSNs"	        TEXT,
 	"PublisherId"   INTEGER,
 	"Journal_Title"	TEXT,
-	CONSTRAINT "PublisherId" FOREIGN KEY("PublisherId") REFERENCES "publishers"("id") 
+	CONSTRAINT "PublisherId" FOREIGN KEY("PublisherId") REFERENCES "publishers"("id")
 );
 ```
 
@@ -72,14 +76,14 @@ Once tables have been created,
 we can add, change, and remove records using our other set of commands,
 `INSERT`, `UPDATE`, and `DELETE`.
 
-Here is an example of inserting rows into the `journals` table:
+Here is an example of inserting rows into the `journals2` table:
 
 ```sql
-INSERT INTO "journals"
+INSERT INTO "journals2"
 VALUES (1,'2077-0472','2077-0472',2,'Agriculture');
-INSERT INTO "journals"
+INSERT INTO "journals2"
 VALUES (2,'2073-4395','2073-4395',2,'Agronomy');
-INSERT INTO "journals"
+INSERT INTO "journals2"
 VALUES (3,'2076-2616','2076-2616',2,'Animals');
 ```
 
@@ -87,10 +91,9 @@ We can also insert values into one table directly from another:
 
 ```sql
 CREATE TABLE "myjournals"(Journal_Title text, ISSNs text);
-INSERT INTO "myjournals" 
-SELECT Journal_Title, ISSNs 
-FROM journals;
-
+INSERT INTO "myjournals"
+SELECT Journal_Title, ISSNs
+FROM journals2;
 ```
 
 Modifying existing records is done using the `UPDATE` statement.
@@ -102,10 +105,14 @@ For example, if we made a typo when entering the ISSNs
 of the last `INSERT` statement above, we can correct it with an update:
 
 ```sql
-UPDATE journals
-SET ISSN-L = 2076-2615, ISSNs = 2076-2615
+UPDATE journals2
+SET "ISSN-L" = '2076-2615', ISSNs = '2076-2615'
 WHERE id = 3;
 ```
+
+Here `"ISSN-L"` is double-quoted because it is a column name containing a hyphen,
+while `'2076-2615'` is single-quoted so SQLite stores it as text rather than
+evaluating `2076-2615` as arithmetic subtraction.
 
 Be careful to not forget the `WHERE` clause or the update statement will
 modify *all* of the records in the database.
@@ -115,7 +122,7 @@ because we have to ensure that the database remains internally consistent.
 If all we care about is a single table,
 we can use the `DELETE` command with a `WHERE` clause
 that matches the records we want to discard.
-We can remove the journal `Animals` from the `journals` table like this:
+For example, if we remove the journal `Animals` from the sample database's `journals` table:
 
 ```sql
 DELETE FROM journals
@@ -125,14 +132,14 @@ WHERE Journal_Title = 'Animals';
 But now the article `Early Onset of Laying and Bumblefoot Favor Keel Bone Fractures` from the table `articles`
 has no matching journal anymore.
 That's never supposed to happen:
-Our queries assume there will be a row `ISSNs` in the table 'journals'
-matching every row `ISSNs`in the table `articles`.
+Our queries assume there will be a row `ISSNs` in the table `journals`
+matching every row `ISSNs` in the table `articles`.
 
 :::::::::::::::::::::::::::::::::::::::  challenge
 
 ## Exercise
 
-Write an SQL statement to add the journal "New Journal of Physics" (ISSNs \& ISSNs: 1367-2630; publisher: "Institute of Physics (IOP)") to the table
+Write an SQL statement to add the journal "New Journal of Physics" (ISSN-L & ISSNs: 1367-2630; publisher: "Institute of Physics (IOP)") to the table
 `journals`. You need to add the publisher "IOP" to the table `publishers` as well.
 
 :::::::::::::::  solution
